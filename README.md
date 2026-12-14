@@ -4,8 +4,8 @@
 [![Coverage](https://raw.githubusercontent.com/kas-cor/healthconnect-export/main/badges/coverage.svg)](https://github.com/kas-cor/healthconnect-export/actions/workflows/build-apk.yml)
 [![Branches](https://raw.githubusercontent.com/kas-cor/healthconnect-export/main/badges/branches.svg)](https://github.com/kas-cor/healthconnect-export/actions/workflows/build-apk.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.4.21-purple)](https://kotlinlang.org)
-[![Version](https://img.shields.io/badge/version-1.13-blue)](CHANGELOG.md)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-purple)](https://kotlinlang.org)
+[![Version](https://img.shields.io/badge/version-1.14-blue)](CHANGELOG.md)
 [![Release](https://img.shields.io/github/v/release/kas-cor/healthconnect-export)](https://github.com/kas-cor/healthconnect-export/releases)
 [![Russian](https://img.shields.io/badge/README-Russian-blue)](README.ru.md)
 
@@ -109,7 +109,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Testing 🧪
 
 ```bash
-# Run all unit tests (457 tests)
+# Run all unit tests (459 tests)
 ./gradlew testDebugUnitTest
 
 # Coverage report + gate check
@@ -117,7 +117,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 # Open: app/build/reports/jacoco/jacocoTestReport/html/index.html
 ```
 
-**Test suites (457 total):**
+**Test suites (459 total):**
 
 | File | Tests | Scope |
 |---|---|---|
@@ -129,6 +129,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | `AppSignatureTest` | 5 | Signing SHA-1 shown in the UI: formatting, missing package, missing signer |
 | `LocalExportRepositoryTest` | 31 | File operations: save (JSON/CSV), list, cleanup, delete both formats, filename format |
 | `HighlightJsonSyntaxTest` | 31 | JSON syntax highlighting: strings, numbers, booleans, null, nested objects, arrays, escaped quotes |
+| `JsonViewerDialogTest` | 2 | Lazy rendering of 2,000 heart-rate samples and full copy text for long CSV rows |
 | `DailyExportWorkerTest` | 32 | doWork() (success/no data/permission handling/4xx not retried/exceptions) + schedule() (daily/weekly/manual/cancel, schedule hour) |
 | `HumanReadableMapperTest` | 26 | 8 mapper functions: bodyPosition, specimenSource, sleepStage, exerciseType (every official id), etc. |
 | `GoogleDriveRepositoryTest` | 26 | Drive sync: upload, list, download, delete, token handling, special characters |
@@ -208,8 +209,7 @@ On push to `main`, a coverage badge is auto-committed to `badges/`.
 ### Release
 
 ```bash
-git tag v1.13
-git push origin v1.13
+git tag "${TAG:?Set TAG to a new version such as vX.Y}" && git push origin "refs/tags/$TAG"
 # CI: bump version → build → create GitHub Release
 ```
 
@@ -217,74 +217,20 @@ git push origin v1.13
 
 ## Google Drive setup 🔐
 
-Signing in to Google (Credential Manager) and reading Drive needs **two** OAuth client IDs in one Google Cloud project:
+Google Drive is optional. For local exports or webhook delivery, skip this section.
 
-| Type | Client ID | Purpose |
-|---|---|---|
-| **Android** (OAuth) | `730530422387-oaffqtrvfd1rqr6jn1uq8791mgbbpmlj` | SHA-1 + package name check (Google Play services) |
-| **Web application** (OAuth) | `730530422387-dveo97h089iesh4etmj74q9dn8j221f1` | `setServerClientId()` via `BuildConfig.GOOGLE_CLIENT_ID` (default only — see below) |
+Open **Links → Sign in to Google** and choose your account. The first time you sync, approve access to files created by the app. If sync works, no Google Cloud setup is needed.
 
-### SHA-1 fingerprints
+### Use your own Google Cloud project (optional)
 
-| Build type | SHA-1 fingerprint |
-|---|---|
-| **Release** | `2A:BF:A4:CA:62:59:78:A2:5D:78:FD:74:2D:CB:CA:07:D2:37:42:72` |
-| **Debug** | `8B:BB:D1:45:E2:61:5B:02:57:E1:3F:26:29:1A:AF:F0:2C:40:77:73` |
+If your account cannot use the bundled project or you prefer your own, you can switch projects without rebuilding the APK.
 
-### OAuth consent screen
+1. Open **Links → Google Cloud project**. Copy the package name and signing SHA-1 shown for the installed APK.
+2. In the [Google Cloud console](https://console.cloud.google.com/), enable the Google Drive API. Configure the OAuth consent screen with the `drive.file` scope. If the app is in Testing, add your Google account under **Test users**.
+3. In that same project, create an **Android** OAuth client with the package name and SHA-1 from step 1, then a **Web application** OAuth client.
+4. In the app, select **Use my own**, paste the **Web client ID** (not the Android ID or a client secret) and tap **Save**. Sign in again and start a sync.
 
-1. Open the [OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent)
-2. User type: **External** → publishing status **Testing** (no verification required)
-3. Add **Test users** — your own email
-4. On the **Scopes** step add `https://www.googleapis.com/auth/drive.file`
-5. In the app: **Integrations** tab → **Google Cloud project** → paste your Web client ID (see below)
-
-### Required APIs
-
-- [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) — `ENABLED`
-- [Identity Toolkit API](https://console.cloud.google.com/apis/library/identitytoolkit.googleapis.com) — `ENABLED`
-
-### Verify signing
-
-```bash
-apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
-# SHA-1: 2abfa4ca625978a25d78fd742dcbca07d2374272
-```
-
-### Why the released APK cannot sign in to Google
-
-The APK on the Releases page is signed with the project's own release key, and its SHA-1 is registered in that Cloud project — but the app asks for `https://www.googleapis.com/auth/drive.file`, which Google classifies as a **restricted scope**. Serving a restricted scope to arbitrary users requires OAuth verification, and for Drive that means an **annual security assessment (CASA) done by an authorized lab and paid by the developer**, plus a published privacy policy and a verified domain. Without it the consent screen stays in **Testing**, which only admits the accounts listed as test users (up to 100) — everyone else gets the `[28444] Developer console is not set up correctly` error from [issue #89](https://github.com/kas-cor/healthconnect-export/issues/89), whatever SHA-1 is registered. This is a personal, source-available tool, so the release ships without Google Drive sign-in.
-
-### Use your own Google Cloud project (no rebuild)
-
-The client ID is the only project-specific value the app itself consumes, so the released APK can be pointed at your own project from the UI:
-
-1. Open the **Integrations** tab → **Google Cloud project** → *Use my own*. Copy the **package name** and the **signing SHA-1** shown there — they are read from the installed APK, so they are always the ones Google will check.
-2. In your own [Cloud project](https://console.cloud.google.com/projectcreate): enable **Google Drive API** and **Identity Toolkit API**, and set the OAuth consent screen to **External** / **Testing** with your account as a **test user** and the scope `https://www.googleapis.com/auth/drive.file`.
-3. Create **two** OAuth clients (Credentials → Create credentials → OAuth client ID):
-   - **Android** — the package name and SHA-1 from step 1;
-   - **Web application** — no redirect URIs; copy its client ID.
-4. Paste that Web client ID into the field and press **Save**. The app signs out the account of the bundled project (its tokens belong to another project) and the next **Sign in to Google** goes to your project.
-5. **Reset** returns to the bundled project at any time.
-
-Nothing leaves the device except the calls to Google. Tests are limited to *test users* in Testing mode and the grant expires after ~7 days, so the Drive consent may reappear weekly; that is the price of not going through Google's verification.
-
-### Build with your own Google credentials
-
-Rebuilding bakes the client ID in, which is handy for your own fork:
-
-1. **Prerequisites** — JDK 21 + Android SDK (or Android Studio); `git clone https://github.com/kas-cor/healthconnect-export`
-2. **Cloud project** — [create one](https://console.cloud.google.com/projectcreate), enable **Google Drive API** and **Identity Toolkit API**
-3. **OAuth consent screen** — **External** / **Testing**, your account under **Test users**, scope `.../auth/drive.file`
-4. **Two OAuth clients** — an **Android** one for `com.healthconnect.export` (keep the `applicationId`, or register your own package and change it) with the SHA-1 of the key you sign with, and a **Web application** one
-5. **Point the app at your project** — `defaultConfig` in `app/build.gradle.kts`:
-   ```kotlin
-   buildConfigField("String", "GOOGLE_CLIENT_ID", "\"<YOUR_WEB_CLIENT_ID>.apps.googleusercontent.com\"")
-   ```
-6. **Sign with your own key** — either a debug build (`./gradlew assembleDebug`, register the **debug** SHA-1 from `./gradlew signingReport`), or `keytool -genkeypair -v -keystore healthconnect-release.jks -alias healthconnect -keyalg RSA -keysize 2048 -validity 10000` followed by `KEYSTORE_PASSWORD=… ./gradlew assembleRelease` — `signingConfigs.release` already expects `healthconnect-release.jks` at the repo root and reads `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` from the environment
-7. **Register the fingerprint** — `./gradlew signingReport` (or `keytool -list -v -keystore healthconnect-release.jks -alias healthconnect`) → paste the SHA-1 into the **Android** OAuth client; allow a few minutes to propagate
-8. **Run** — install, grant Health Connect permissions, Integrations tab → **Sign in to Google**
-9. **Troubleshooting** — `[28444]` / "not registered" means the installed APK's SHA-1 or package differs from the Android client (check with `apksigner verify --print-certs <apk>`); `access_denied` / "app not verified" means your account is not in **Test users**; Drive errors on sync mean the Drive API is disabled in your project
+**Reset** restores the bundled project. Switching projects signs you out.
 
 ## Webhook 📡
 
@@ -516,18 +462,18 @@ Create a PR on GitHub with your translation files. After merging:
 
 | Component | Version |
 |---|---|
-| Language | Kotlin 2.4.21 |
-| UI | Jetpack Compose + Material3 (BOM 2026.09.00) |
-| Build | AGP 9.5.1 / Gradle 9.9.1 |
+| Language | Kotlin 2.5.0 |
+| UI | Jetpack Compose + Material3 (BOM 2026.12.00) |
+| Build | AGP 9.5.3 / Gradle 9.9.3 |
 | Health Connect | `connect-client:1.1.0` |
-| Google Drive | `google-api-services-drive:v3-rev20240123-2.0.0`, `google-api-client-android:2.9.2`, `google-http-client-gson:2.2.0` |
+| Google Drive | `google-api-services-drive:v3-rev20240123-2.0.0`, `google-api-client-android:2.9.3`, `google-http-client-gson:2.2.0` |
 | Auth | `play-services-auth:22.0.0`, `androidx.credentials:1.6.0`, `googleid:1.2.1` |
 | Background | WorkManager `work-runtime-ktx:2.12.0` |
 | Serialization | `kotlinx-serialization-json:1.13.0` |
-| minSdk / targetSdk / compileSdk | 28 / 37 / 37 |
+| minSdk / targetSdk / compileSdk | 28 / 37 / 37.1 |
 | JVM | 21 |
 | Linting | ktlint 14.2.0 |
-| Testing | JUnit 4.13.2, Mockito 5.24.0, mockito-kotlin 6.4.0, Robolectric 4.18 |
+| Testing | JUnit 4.13.2, Mockito 5.25.0, mockito-kotlin 6.4.0, Robolectric 4.18.1 |
 | Coverage | JaCoCo 0.8.12 |
 | CI | GitHub Actions |
 
@@ -537,7 +483,8 @@ See [CHANGELOG.md](CHANGELOG.md) for full release history.
 
 | Version | Date | Highlights |
 |---|---|---|
-| [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) | 2026-11-18 | Your own Google Cloud project set inside the app (no rebuild), package + signing SHA-1 shown in the UI, 457 tests |
+| [v1.14](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14) | 2026-12-14 | Corrected sleep, glucose and temperature labels. Re-export affected dates to update old files. Large JSON files now render lazily in History. |
+| [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) | 2026-11-19 | Your own Google Cloud project set inside the app (no rebuild), package + signing SHA-1 shown in the UI, 457 tests |
 | [v1.12](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.12) | 2026-11-18 | Detailed readings per day (blood pressure, glucose, SpO₂, weight, body fat, heart rate) next to the aggregates, exercise type names now follow Health Connect's own ids, 436 tests |
 | [v1.11](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.11) | 2026-11-18 | Scheduled delivery fixed for real: Health Connect background-read permission, failure notification, 4xx without retry, empty days no longer swallow the catch-up point, 426 tests |
 | [v1.10](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.10) | 2026-09-27 | Google Sign-In migrated to Credential Manager, Drive scope requested lazily, catch-up of undelivered days on app open, 397 tests |
