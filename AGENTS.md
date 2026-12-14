@@ -1,6 +1,6 @@
 # HealthConnect Export — Project Documentation
 
-> Reviewed 2026-12-14 against `main` at `8715dd7`. Previous edit: 2026-11-19 08:34 MSK (`11e6767`).
+> Reviewed 2026-12-14 for [v1.14](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14). The tag points to `bf10122`; CI bumped `main` to `versionName = "1.14"`, `versionCode = 18` in `c715f7b`.
 
 ## Release and branch status (2026-12-14)
 
@@ -8,7 +8,7 @@
 - `554482b` translated the remaining build and Google setup sections in `README.md` and added an English-only README check. Keep the English and Russian guides in sync.
 - Dependency updates #96–#107 are reflected in the stack below, not in the v1.13 APK. Check the Gradle files rather than README badges. Keep Kotlin Android, Compose and serialization plugin versions aligned, and use the same Compose BOM for the app and Android tests.
 
-### Unreleased changes on `main` since v1.13
+### Changes shipped in v1.14 (`HealthConnectExport-1.14.apk`)
 
 - [#109](https://github.com/kas-cor/healthconnect-export/pull/109) (`189ad54`, fixes #108): use AndroidX constants for sleep stages, glucose specimen sources, meal types and temperature sites. `mealType` is not `relationToMeal`. Deep sleep is 5 and REM is 6. Re-export affected dates to correct old labels.
 - The updated Compose dependencies require `compileSdk` 37.1 and an explicit Material3 `ExposedDropdownMenu` import. `minSdk` and `targetSdk` stay unchanged.

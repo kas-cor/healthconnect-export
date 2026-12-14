@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.14] — 2026-12-14
+
+### Fixed
+- Corrected sleep stage labels, glucose specimen sources and meal types, and body temperature measurement sites (#108, #109). Deep sleep no longer appears as “Out of bed”, and REM no longer appears as “Other (6)”. Re-export affected dates to correct existing files.
+- The History viewer now formats JSON off the UI thread and renders only visible rows (#110). Long rows are split for display without truncating the text used for copying.
+
+### Changed
+- Updated Kotlin to 2.5.0, Compose BOM to 2026.12.00, AGP to 9.5.3 and Gradle to 9.9.3. The build uses Android SDK 37.1; minimum and target SDKs are unchanged.
+- Added viewer tests for 2,000 heart-rate samples and long CSV rows (459 tests total).
+
+---
+
+## [1.13] — 2026-11-19
+
 ### Added
 - **Data older than 30 days:** the app now declares and requests `READ_HEALTH_DATA_HISTORY`. Without it Health Connect only returns records written up to 30 days before the app was first granted access, so a custom range reaching further back exported empty days without any warning. New installs get it in the regular permission dialog; existing installs are offered it once per session when an export starts more than 30 days ago. Declining it is fine — the export runs with the default window
 - **30-day warning:** the "Health data may be limited to the last 30 days" hint now says what the limit really is (30 days before the first grant, not before today) and is hidden once access to past data is granted
@@ -286,6 +302,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.14]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14
 [1.13]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13
 [1.12]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.12
 [1.11]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.11
