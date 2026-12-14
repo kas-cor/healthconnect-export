@@ -28,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -144,6 +145,7 @@ class ExportViewModel(
      * never blocks the export: the next attempt runs with whatever access exists.
      */
     private var historyPermissionOffered = false
+    private var historyRefresh: Job? = null
 
     companion object {
         // Cap response body read to 1 MB to avoid OOM on a misbehaving/gigantic response
@@ -187,7 +189,6 @@ class ExportViewModel(
         loadFrequency()
         loadGoogleClientId()
         refreshDeliveryStatus()
-        refreshHistoryAccess()
         // A stale delivery pipeline must not wait for the next watchdog alarm:
         // the user is here now, so fill the gap right away.
         DeliveryWatchdog.catchUpIfStale(getApplication(), "app_start")
@@ -804,20 +805,7 @@ class ExportViewModel(
                 try {
                     val state = _uiState.value
 
-                    // Users who granted the per-type permissions before the history
-                    // permission existed never see a Health Connect dialog again, so a
-                    // range reaching past the 30-day window offers it here, once.
-                    val offerHistory =
-                        !historyPermissionOffered &&
-                            runCatching { healthRepo.needsHistoryReadPermission(state.startDate) }.getOrDefault(false)
-                    if (offerHistory) {
-                        historyPermissionOffered = true
-                        pendingPermissions = setOf(HealthConnectRepository.HISTORY_READ_PERMISSION)
-                        _uiState.update {
-                            it.copy(isLoading = false, message = str(R.string.vm_history_read_missing))
-                        }
-                        return@launch
-                    }
+
 
                     exportUseCase
                         .execute(
@@ -825,6 +813,7 @@ class ExportViewModel(
                             config = currentExportConfig(),
                             startDate = state.startDate,
                             endDate = state.endDate,
+                            offerHistory = !historyPermissionOffered,
                         ).collect { step ->
                             when (step) {
                                 is ExportStep.CheckingPermissions -> {
@@ -843,10 +832,11 @@ class ExportViewModel(
                                     }
                                 }
                                 is ExportStep.PermissionsRequired -> {
+                                    val history = HealthConnectRepository.HISTORY_READ_PERMISSION in step.permissions
+                                    if (history) historyPermissionOffered = true
                                     pendingPermissions = step.permissions
-                                    _uiState.update {
-                                        it.copy(isLoading = false, message = str(R.string.vm_permissions_required))
-                                    }
+                                    val message = if (history) R.string.vm_history_read_missing else R.string.vm_permissions_required
+                                    _uiState.update { it.copy(isLoading = false, message = str(message)) }
                                 }
                                 is ExportStep.Progress -> {
                                     val parts = step.message.split(":")
@@ -944,9 +934,11 @@ class ExportViewModel(
     }
 
     /** Re-reads whether the history permission is granted, for the 30-day warning. */
-    private fun refreshHistoryAccess() {
-        viewModelScope.launch {
-            val granted = runCatching { healthRepo.hasHistoryReadPermission() }.getOrDefault(false)
+    fun refreshHistoryAccess() {
+        historyRefresh?.cancel()
+        historyRefresh = viewModelScope.launch {
+            val granted = healthRepo.hasHistoryReadPermission()
+            if (!isActive) return@launch
             _uiState.update { it.copy(historyAccessGranted = granted) }
         }
     }
