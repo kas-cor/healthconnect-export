@@ -14,10 +14,10 @@ import org.junit.Test
  *
  * Mappers covered:
  * - bodyPositionToString (5 known + unknown + null)
- * - specimenSourceToString (6 known + unknown + null)
+ * - specimenSourceToString (7 known + unknown + null)
  * - mealTypeToString (5 known + unknown + null)
- * - sleepStageToString (6 known + unknown + null)
- * - measurementLocationToString (12 known + unknown + null)
+ * - sleepStageToString (8 known + unknown + null)
+ * - measurementLocationToString (11 known + unknown + null)
  * - menstruationFlowToString (4 known + unknown + null)
  * - nutritionMealTypeToString (5 known + unknown + null)
  * - exerciseTypeToString (every official Health Connect id + unknown + null)
@@ -64,12 +64,13 @@ class HumanReadableMapperTest {
         assertEquals("Capillary blood", specimenSourceToString(2))
         assertEquals("Plasma", specimenSourceToString(3))
         assertEquals("Serum", specimenSourceToString(4))
-        assertEquals("Whole blood", specimenSourceToString(5))
+        assertEquals("Tears", specimenSourceToString(5))
+        assertEquals("Whole blood", specimenSourceToString(6))
     }
 
     @Test
     fun `specimenSourceToString unknown value returns Other`() {
-        assertEquals("Other (6)", specimenSourceToString(6))
+        assertEquals("Other (7)", specimenSourceToString(7))
         assertEquals("Other (100)", specimenSourceToString(100))
     }
 
@@ -85,10 +86,10 @@ class HumanReadableMapperTest {
     @Test
     fun `mealTypeToString known values`() {
         assertEquals("Unknown", mealTypeToString(0))
-        assertEquals("Fasting", mealTypeToString(1))
-        assertEquals("Before meal", mealTypeToString(2))
-        assertEquals("After meal", mealTypeToString(3))
-        assertEquals("General", mealTypeToString(4))
+        assertEquals("Breakfast", mealTypeToString(1))
+        assertEquals("Lunch", mealTypeToString(2))
+        assertEquals("Dinner", mealTypeToString(3))
+        assertEquals("Snack", mealTypeToString(4))
     }
 
     @Test
@@ -110,15 +111,17 @@ class HumanReadableMapperTest {
     fun `sleepStageToString known values`() {
         assertEquals("Unknown", sleepStageToString(0))
         assertEquals("Awake", sleepStageToString(1))
-        assertEquals("Deep sleep", sleepStageToString(2))
-        assertEquals("Light sleep", sleepStageToString(3))
-        assertEquals("REM sleep", sleepStageToString(4))
-        assertEquals("Out of bed", sleepStageToString(5))
+        assertEquals("Sleeping", sleepStageToString(2))
+        assertEquals("Out of bed", sleepStageToString(3))
+        assertEquals("Light sleep", sleepStageToString(4))
+        assertEquals("Deep sleep", sleepStageToString(5))
+        assertEquals("REM sleep", sleepStageToString(6))
+        assertEquals("Awake in bed", sleepStageToString(7))
     }
 
     @Test
     fun `sleepStageToString unknown value returns Other`() {
-        assertEquals("Other (6)", sleepStageToString(6))
+        assertEquals("Other (8)", sleepStageToString(8))
         assertEquals("Other (42)", sleepStageToString(42))
     }
 
@@ -135,21 +138,20 @@ class HumanReadableMapperTest {
     fun `measurementLocationToString known values`() {
         assertEquals("Unknown", measurementLocationToString(0))
         assertEquals("Axillary", measurementLocationToString(1))
-        assertEquals("Body", measurementLocationToString(2))
-        assertEquals("Ear", measurementLocationToString(3))
-        assertEquals("Finger", measurementLocationToString(4))
-        assertEquals("Forehead", measurementLocationToString(5))
-        assertEquals("Mouth", measurementLocationToString(6))
-        assertEquals("Rectal", measurementLocationToString(7))
-        assertEquals("Toe", measurementLocationToString(8))
-        assertEquals("Tympanic", measurementLocationToString(9))
-        assertEquals("Wrist", measurementLocationToString(10))
-        assertEquals("Temporal artery", measurementLocationToString(11))
+        assertEquals("Finger", measurementLocationToString(2))
+        assertEquals("Forehead", measurementLocationToString(3))
+        assertEquals("Mouth", measurementLocationToString(4))
+        assertEquals("Rectal", measurementLocationToString(5))
+        assertEquals("Temporal artery", measurementLocationToString(6))
+        assertEquals("Toe", measurementLocationToString(7))
+        assertEquals("Ear", measurementLocationToString(8))
+        assertEquals("Wrist", measurementLocationToString(9))
+        assertEquals("Vagina", measurementLocationToString(10))
     }
 
     @Test
     fun `measurementLocationToString unknown value returns Other`() {
-        assertEquals("Other (12)", measurementLocationToString(12))
+        assertEquals("Other (11)", measurementLocationToString(11))
         assertEquals("Other (50)", measurementLocationToString(50))
     }
 

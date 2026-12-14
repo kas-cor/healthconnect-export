@@ -1,5 +1,9 @@
 package com.healthconnect.export.data
 
+import androidx.health.connect.client.records.BloodGlucoseRecord
+import androidx.health.connect.client.records.BodyTemperatureMeasurementLocation
+import androidx.health.connect.client.records.MealType
+import androidx.health.connect.client.records.SleepSessionRecord
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -399,12 +403,13 @@ fun bodyPositionToString(value: Int?): String? {
 fun specimenSourceToString(value: Int?): String? {
     if (value == null) return null
     return when (value) {
-        0 -> "Unknown"
-        1 -> "Interstitial fluid"
-        2 -> "Capillary blood"
-        3 -> "Plasma"
-        4 -> "Serum"
-        5 -> "Whole blood"
+        BloodGlucoseRecord.SPECIMEN_SOURCE_UNKNOWN -> "Unknown"
+        BloodGlucoseRecord.SPECIMEN_SOURCE_INTERSTITIAL_FLUID -> "Interstitial fluid"
+        BloodGlucoseRecord.SPECIMEN_SOURCE_CAPILLARY_BLOOD -> "Capillary blood"
+        BloodGlucoseRecord.SPECIMEN_SOURCE_PLASMA -> "Plasma"
+        BloodGlucoseRecord.SPECIMEN_SOURCE_SERUM -> "Serum"
+        BloodGlucoseRecord.SPECIMEN_SOURCE_TEARS -> "Tears"
+        BloodGlucoseRecord.SPECIMEN_SOURCE_WHOLE_BLOOD -> "Whole blood"
         else -> "Other ($value)"
     }
 }
@@ -412,11 +417,11 @@ fun specimenSourceToString(value: Int?): String? {
 fun mealTypeToString(value: Int?): String? {
     if (value == null) return null
     return when (value) {
-        0 -> "Unknown"
-        1 -> "Fasting"
-        2 -> "Before meal"
-        3 -> "After meal"
-        4 -> "General"
+        MealType.MEAL_TYPE_UNKNOWN -> "Unknown"
+        MealType.MEAL_TYPE_BREAKFAST -> "Breakfast"
+        MealType.MEAL_TYPE_LUNCH -> "Lunch"
+        MealType.MEAL_TYPE_DINNER -> "Dinner"
+        MealType.MEAL_TYPE_SNACK -> "Snack"
         else -> "Other ($value)"
     }
 }
@@ -424,12 +429,14 @@ fun mealTypeToString(value: Int?): String? {
 fun sleepStageToString(value: Int?): String? {
     if (value == null) return null
     return when (value) {
-        0 -> "Unknown"
-        1 -> "Awake"
-        2 -> "Deep sleep"
-        3 -> "Light sleep"
-        4 -> "REM sleep"
-        5 -> "Out of bed"
+        SleepSessionRecord.STAGE_TYPE_UNKNOWN -> "Unknown"
+        SleepSessionRecord.STAGE_TYPE_AWAKE -> "Awake"
+        SleepSessionRecord.STAGE_TYPE_SLEEPING -> "Sleeping"
+        SleepSessionRecord.STAGE_TYPE_OUT_OF_BED -> "Out of bed"
+        SleepSessionRecord.STAGE_TYPE_LIGHT -> "Light sleep"
+        SleepSessionRecord.STAGE_TYPE_DEEP -> "Deep sleep"
+        SleepSessionRecord.STAGE_TYPE_REM -> "REM sleep"
+        SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED -> "Awake in bed"
         else -> "Other ($value)"
     }
 }
@@ -437,18 +444,17 @@ fun sleepStageToString(value: Int?): String? {
 fun measurementLocationToString(value: Int?): String? {
     if (value == null) return null
     return when (value) {
-        0 -> "Unknown"
-        1 -> "Axillary"
-        2 -> "Body"
-        3 -> "Ear"
-        4 -> "Finger"
-        5 -> "Forehead"
-        6 -> "Mouth"
-        7 -> "Rectal"
-        8 -> "Toe"
-        9 -> "Tympanic"
-        10 -> "Wrist"
-        11 -> "Temporal artery"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_UNKNOWN -> "Unknown"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_ARMPIT -> "Axillary"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_FINGER -> "Finger"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_FOREHEAD -> "Forehead"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_MOUTH -> "Mouth"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_RECTUM -> "Rectal"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_TEMPORAL_ARTERY -> "Temporal artery"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_TOE -> "Toe"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_EAR -> "Ear"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_WRIST -> "Wrist"
+        BodyTemperatureMeasurementLocation.MEASUREMENT_LOCATION_VAGINA -> "Vagina"
         else -> "Other ($value)"
     }
 }
@@ -464,17 +470,7 @@ fun menstruationFlowToString(value: Int?): String? {
     }
 }
 
-fun nutritionMealTypeToString(value: Int?): String? {
-    if (value == null) return null
-    return when (value) {
-        0 -> "Unknown"
-        1 -> "Breakfast"
-        2 -> "Lunch"
-        3 -> "Dinner"
-        4 -> "Snack"
-        else -> "Other ($value)"
-    }
-}
+fun nutritionMealTypeToString(value: Int?): String? = mealTypeToString(value)
 
 /**
  * Maps a Health Connect exercise type id to a human-readable name.
