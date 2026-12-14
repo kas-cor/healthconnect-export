@@ -14,7 +14,7 @@
 - The updated Compose dependencies require `compileSdk` 37.1 and an explicit Material3 `ExposedDropdownMenu` import. `minSdk` and `targetSdk` stay unchanged.
 - [#110](https://github.com/kas-cor/healthconnect-export/pull/110) (`8715dd7`): `JsonViewerDialog` reads on IO, formats and splits on Default, then highlights visible `LazyColumn` rows. The 1,024-character row limit applies only to display; copying uses the full formatted text.
 
-**Pending, not in `main`:** [#95](https://github.com/kas-cor/healthconnect-export/pull/95) proposes requesting `READ_HEALTH_DATA_HISTORY` for older ranges and hiding the 30-day warning once granted. History access is distinct from background read permission.
+**Unreleased:** [#95](https://github.com/kas-cor/healthconnect-export/pull/95) adds optional history access. It is separate from background read permission and is not in v1.14.
 
 ## Overview
 
@@ -82,6 +82,7 @@ MainActivity (ComponentActivity)
 - **Session restore**: `DriveSessionStore` (SharedPreferences) remembers the connected email, since Credential Manager has no synchronous "last account" query. `DriveManager.refreshDriveStatus()` treats a stored email as connected and silently reuses the cached/authorized token without showing consent UI; `signOut()` clears the stored session synchronously and clears the credential state, so no silent reconnection happens afterwards.
 - **Update check**: HEAD request to the GitHub `releases/latest` URL, version parsed from the redirect `Location` header; release notes fetched from the GitHub API (`releases/latest`) for the "What's new" dialog.
 - **Background Health Connect reads**: Android 14+ rejects every read from a background process unless the app holds `READ_HEALTH_DATA_IN_BACKGROUND`. The app declares and requests that permission (together with the per-type ones); promoting the worker to a foreground service (`ExportForegroundNotifier`) is only a best-effort extra, because Android 12+ forbids starting an FGS from the background and a WorkManager job is not an exemption.
+- **History reads**: `ExportDataUseCase` checks required types first. For ranges starting more than 30 days ago, `needsHistoryReadPermission` checks feature support and current access. Request history with missing type permissions or alone, once per ViewModel session. Declining history does not block authorized types. Refresh on resume and after permission results. The actual 30-day cutoff is relative to the first grant, not today.
 - **Retry policy of the workers**: `DeliveryOutcome` decides whether WorkManager retries — transient problems (network, 5xx, a `SecurityException` while the background permission is granted) retry, permanent ones (missing `READ_HEALTH_DATA_IN_BACKGROUND`, HTTP 4xx) end the run with `Result.success()` so the job is never terminated and the next period heals itself. No worker ever returns `Result.failure()`.
 - **Delivery diagnostics**: `DeliveryAlertNotifier` posts one deduplicated notification per outage and clears it on the next success; `DeliveryLog` only advances its resume point for days with real data (`DailyHealthRecord.hasAnyData()` filters the pre-seeded empty days of `readPeriodInBatch`).
 - **ExportDataUseCase**: Encapsulates the complete export workflow as a `Flow<ExportStep>`, making it testable and separable from ViewModel lifecycle.
@@ -153,8 +154,8 @@ healthconnect-export/
 │       │       ├── DeliveryOutcome.kt               # Shared retry/notify decision for the delivery workers
 │       │       └── DeliveryWatchdog.kt              # Inexact Doze-allowed alarm (every 6 h) re-enqueuing both jobs
 │       ├── main/res/
-│       │   ├── values/strings.xml              # English (236 strings)
-│       │   ├── values-ru/strings.xml           # Russian (236 strings, полный перевод)
+│       │   ├── values/strings.xml              # English (238 strings)
+│       │   ├── values-ru/strings.xml           # Russian (238 strings, полный перевод)
 │       │   ├── values/themes.xml
 │       │   ├── drawable/ic_github.xml          # GitHub logo for the About card
 │       │   └── xml/health_connect_permissions.xml
@@ -260,11 +261,11 @@ Every2HoursWebhookWorker (every 2h)
 
 ## Unit tests
 
-**29 test files (459 tests on `main`):**
+**29 test files (467 tests on `main`):**
 
 | File | Tests | Scope |
 |---|---|---|
-| `ExportViewModelTest` | 59 | ViewModel states: export, webhook, Drive sign-in/session restore, signed-out flag, Drive scope consent, update check, export format, schedule hour, retention, file actions |
+| `ExportViewModelTest` | 63 | ViewModel states: export, webhook, Drive sign-in/session restore, signed-out flag, Drive scope consent, update check, export format, schedule hour, retention, file actions |
 | `WebhookRepositoryTest` | 42 | sendRecords via local HTTP server (success/error/auth/special chars/JSON body) + URL validation + retryability of HTTP codes |
 | `DataModelsSerializationTest` | 45 | Roundtrip serialization: DailyHealthRecord, ExportConfig (incl. format/hour), enums, SpeedData, sourceDisplayName, `hasAnyData()`, detailed readings |
 | `HealthConnectReadingsTest` | 8 | Detailed readings: ISO time with the record offset, ordering across zone offsets, 2000-per-day payload cap |
@@ -288,10 +289,10 @@ Every2HoursWebhookWorker (every 2h)
 | `ExportedFilesCardTest` | 5 | visibleExportFiles slicing: collapse to newest N, showAll, ≤N files, empty list |
 | `DeliveryWatchdogCatchUpTest` | 6 | When the watchdog queues a catch-up: stale success, never delivered, automatic delivery off |
 | `DeliveryBootReceiverTest` | 4 | BOOT_COMPLETED / MY_PACKAGE_REPLACED restores the schedule and queues a catch-up |
-| `DateRangeCardTest` | 3 | Compose UI tests: presets, custom dates, picker interaction |
+| `DateRangeCardTest` | 4 | Compose UI tests: presets, custom dates, picker interaction |
 | `BatteryOptimizationTest` | 3 | Doze exemption state and request intent |
 | `WatchdogAlarmReceiverTest` | 2 | Alarm fire enqueues the catch-up delivery when it is stale; nothing when automatic delivery is off |
-| `HealthConnectRepositoryTest` | 7 | Record attribution window, preferred-origin filtering |
+| `HealthConnectRepositoryTest` | 10 | Record attribution window, preferred-origin filtering |
 | `ExportForegroundNotifierTest` | 4 | Foreground notification/channel used by the background workers |
 
 **Run tests:**
@@ -483,6 +484,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | `FOREGROUND_SERVICE` | Scheduled work |
 | `RECEIVE_BOOT_COMPLETED` | Reschedule after reboot |
 | `health.READ_*` | Health Connect data types (20 types) |
+| `health.READ_HEALTH_DATA_HISTORY` | Optional access to other apps’ records from more than 30 days before the first permission grant |
 | `health.READ_HEALTH_DATA_IN_BACKGROUND` | Reading Health Connect from the scheduled workers on Android 14+ (requested with the other health permissions) |
 | `POST_NOTIFICATIONS` | Delivery-failure alert (requested when an automatic delivery path is enabled, Android 13+) |
 
@@ -607,5 +609,5 @@ Works with both manual and scheduled exports.
 - **Languages**: English (default), Russian
 - **Locale switching**: Via Settings tab → Language → System / English / Russian
 - **Locale persistence**: Saved to SharedPreferences, Activity recreates on change
-- **Coverage**: 236 string resources in each locale.
+- **Coverage**: 238 string resources in each locale.
 - **Validation**: `python3 scripts/locale-validator.py` checks locales and README section parity. `check_english_readme()` rejects Russian letters in `README.md` outside triple-backtick code fences, including inline code, headings and tables.

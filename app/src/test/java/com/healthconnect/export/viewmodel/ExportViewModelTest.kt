@@ -203,7 +203,7 @@ class ExportViewModelTest {
             )
         val flow = flowOf<ExportStep>(ExportStep.Complete(records, files, summary))
         val mockUseCase = mock<ExportDataUseCase>()
-        whenever(mockUseCase.execute(any(), any(), any(), any())).thenReturn(flow)
+        whenever(mockUseCase.execute(any(), any(), any(), any(), any())).thenReturn(flow)
         setField(viewModel, "exportUseCase", mockUseCase)
         // Stub listExportedFiles so refreshLocalFiles() doesn't overwrite with empty
         val date = LocalDate.of(2026, 5, 24)
@@ -251,7 +251,8 @@ class ExportViewModelTest {
         runTest {
             whenever(mockHealthRepo.isHealthConnectAvailable()).thenReturn(true)
             whenever(mockHealthRepo.checkPermissions(any())).thenReturn(false)
-            whenever(mockHealthRepo.getPermissionsForTypes(any(), any())).thenReturn(setOf("perm1", "perm2"))
+            whenever(mockHealthRepo.needsHistoryReadPermission(any(), any())).thenReturn(false)
+            whenever(mockHealthRepo.getPermissionsForTypes(any(), any(), any())).thenReturn(setOf("perm1", "perm2"))
 
             viewModel.exportNow()
 
@@ -264,6 +265,89 @@ class ExportViewModelTest {
             assertNotNull(state.message)
         }
     }
+
+    @Test
+    fun `first long export requests selected types and supported history together`() =
+        runTest(testDispatcher) {
+            val start = LocalDate.now().minusDays(60)
+            viewModel.setDateRange(start, LocalDate.now())
+            whenever(mockHealthRepo.isHealthConnectAvailable()).thenReturn(true)
+            whenever(mockHealthRepo.checkPermissions(any())).thenReturn(false)
+            whenever(mockHealthRepo.needsHistoryReadPermission(eq(start), any())).thenReturn(true)
+            val expected = setOf("weight", HealthConnectRepository.HISTORY_READ_PERMISSION)
+            whenever(mockHealthRepo.getPermissionsForTypes(any(), eq(true), eq(true))).thenReturn(expected)
+
+            viewModel.exportNow()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(expected, viewModel.pendingPermissions)
+        }
+
+    @Test
+    fun `unsupported history is omitted from the first permission request`() =
+        runTest(testDispatcher) {
+            viewModel.setDateRange(LocalDate.now().minusDays(60), LocalDate.now())
+            whenever(mockHealthRepo.isHealthConnectAvailable()).thenReturn(true)
+            whenever(mockHealthRepo.checkPermissions(any())).thenReturn(false)
+            whenever(mockHealthRepo.needsHistoryReadPermission(any(), any())).thenReturn(false)
+            whenever(mockHealthRepo.getPermissionsForTypes(any(), eq(true), eq(false))).thenReturn(setOf("weight"))
+
+            viewModel.exportNow()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(setOf("weight"), viewModel.pendingPermissions)
+        }
+
+    @Test
+    fun `declining optional history continues reading without another prompt`() =
+        runTest(testDispatcher) {
+            viewModel.setDateRange(LocalDate.now().minusDays(60), LocalDate.now())
+            whenever(mockHealthRepo.isHealthConnectAvailable()).thenReturn(true)
+            whenever(mockHealthRepo.checkPermissions(any())).thenReturn(true)
+            whenever(mockHealthRepo.needsHistoryReadPermission(any(), any())).thenReturn(true)
+            whenever(mockHealthRepo.hasHistoryReadPermission()).thenReturn(false)
+            whenever(mockHealthRepo.getGrantedPermissions()).thenReturn(setOf("weight"))
+            whenever(mockHealthRepo.getPermissionsForTypes(any(), eq(false), eq(false))).thenReturn(setOf("weight"))
+            whenever(mockHealthRepo.readPeriodInBatch(any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(emptyList())
+
+            viewModel.exportNow()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(setOf(HealthConnectRepository.HISTORY_READ_PERMISSION), viewModel.pendingPermissions)
+            viewModel.onPermissionsResult(emptySet())
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertNull(viewModel.pendingPermissions)
+            assertFalse(viewModel.uiState.value.historyAccessGranted)
+            verify(mockHealthRepo).readPeriodInBatch(any(), any(), any(), anyOrNull(), anyOrNull())
+        }
+
+    @Test
+    fun `granting history resumes export and settings revocation restores warning`() =
+        runTest(testDispatcher) {
+            viewModel.setDateRange(LocalDate.now().minusDays(60), LocalDate.now())
+            val granted = setOf("weight", HealthConnectRepository.HISTORY_READ_PERMISSION)
+            whenever(mockHealthRepo.isHealthConnectAvailable()).thenReturn(true)
+            whenever(mockHealthRepo.checkPermissions(any())).thenReturn(false, true)
+            whenever(mockHealthRepo.needsHistoryReadPermission(any(), any())).thenReturn(true)
+            whenever(mockHealthRepo.getPermissionsForTypes(any(), eq(true), eq(true))).thenReturn(granted)
+            whenever(mockHealthRepo.getPermissionsForTypes(any(), eq(false), eq(false))).thenReturn(setOf("weight"))
+            whenever(mockHealthRepo.getGrantedPermissions()).thenReturn(granted)
+            whenever(mockHealthRepo.hasHistoryReadPermission()).thenReturn(true, false)
+            whenever(mockHealthRepo.readPeriodInBatch(any(), any(), any(), anyOrNull(), anyOrNull())).thenReturn(emptyList())
+
+            viewModel.exportNow()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(granted, viewModel.pendingPermissions)
+            viewModel.onPermissionsResult(granted)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.historyAccessGranted)
+            assertNull(viewModel.pendingPermissions)
+            verify(mockHealthRepo).readPeriodInBatch(any(), any(), any(), anyOrNull(), anyOrNull())
+
+            viewModel.refreshHistoryAccess()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.historyAccessGranted)
+        }
 
     @Test
     fun `exportNow successful export saves files and syncs to drive`() =

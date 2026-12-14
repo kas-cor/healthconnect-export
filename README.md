@@ -26,6 +26,7 @@ Android app for exporting Google Health Connect data to JSON format with optiona
 - **20 data types** — steps, heart rate, sleep, calories, exercise, nutrition, speed, and more
 - **Detailed readings** — blood pressure, blood glucose, oxygen saturation, weight, body fat and heart rate carry the individual measurements next to the daily aggregate (`readings` / `samples`, JSON only, capped at 2000 per type per day)
 - **Date range selection** — last 7/30 days or custom range with date picker
+- **Health Connect history (after v1.14)** — on supported devices, ranges starting more than 30 days ago trigger an optional history request once per session. If declined, other apps’ records remain available from 30 days before the first grant. Selected data types still require permission.
 - **Data source selection** — pick preferred health data source (Google Fit, Samsung Health, etc.)
 - **Export cancellation** — cancel in-progress export with one tap
 - **Dashboard summary** — post-export stats card with steps, HR, calories, distance, sleep
@@ -109,7 +110,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Testing 🧪
 
 ```bash
-# Run all unit tests (459 tests)
+# Run all unit tests (467 tests)
 ./gradlew testDebugUnitTest
 
 # Coverage report + gate check
@@ -117,11 +118,11 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 # Open: app/build/reports/jacoco/jacocoTestReport/html/index.html
 ```
 
-**Test suites (459 total):**
+**Test suites (467 total):**
 
 | File | Tests | Scope |
 |---|---|---|
-| `ExportViewModelTest` | 59 | ViewModel states: export, webhook, Drive sign-in/session restore, signed-out flag, Drive scope consent, custom Google client ID, update check, export format, schedule hour, retention, file actions |
+| `ExportViewModelTest` | 63 | ViewModel states: export, webhook, Drive sign-in/session restore, signed-out flag, Drive scope consent, custom Google client ID, update check, export format, schedule hour, retention, file actions |
 | `WebhookRepositoryTest` | 42 | sendRecords via local HTTP server (success/error/auth/special chars/JSON body) + URL validation + retryability of HTTP codes |
 | `DataModelsSerializationTest` | 45 | Roundtrip serialization: DailyHealthRecord, ExportConfig (incl. format/hour), enums, SpeedData, sourceDisplayName, `hasAnyData()`, detailed readings |
 | `HealthConnectReadingsTest` | 8 | Detailed readings: timestamp format/offset, ordering across zone offsets, 2000-per-day payload cap |
@@ -145,10 +146,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | `ExportedFilesCardTest` | 5 | visibleExportFiles slicing: collapse to newest N, showAll, ≤N files, empty list |
 | `DeliveryWatchdogCatchUpTest` | 6 | When the watchdog queues a catch-up: stale success, never delivered, automatic delivery off |
 | `DeliveryBootReceiverTest` | 4 | BOOT_COMPLETED / MY_PACKAGE_REPLACED restores the schedule and queues a catch-up |
-| `DateRangeCardTest` | 3 | Compose UI tests: presets, custom dates, picker interaction |
+| `DateRangeCardTest` | 4 | Compose UI tests: presets, custom dates, picker interaction |
 | `BatteryOptimizationTest` | 3 | Doze exemption state and request intent |
 | `WatchdogAlarmReceiverTest` | 2 | Alarm fire enqueues the catch-up delivery when it is stale; nothing when automatic delivery is off |
-| `HealthConnectRepositoryTest` | 7 | Record attribution window, preferred-origin filtering, background read permission set |
+| `HealthConnectRepositoryTest` | 10 | Record attribution window, preferred-origin filtering, background read permission set |
 | `ExportForegroundNotifierTest` | 4 | Foreground notification/channel used by the background workers |
 
 ## CI/CD 🚀
@@ -335,7 +336,7 @@ Blood pressure, blood glucose, oxygen saturation, weight, body fat and heart rat
 
 - **Languages**: English (default), Russian
 - **Locale switching**: Via Settings tab → Language
-- **Coverage**: All 236 strings translated in `values-ru/strings.xml`
+- **Coverage**: All 238 strings translated in `values-ru/strings.xml`
 - **Format safety**: All `%d`, `%s`, `%.1f` placeholders match between locales
 - **Persistence**: Selected locale saved in SharedPreferences
 
@@ -357,7 +358,7 @@ Every UI string:
 ### Technical details
 
 - Translation file: `app/src/main/res/values-ru/strings.xml`
-- All **236 strings** translated — no English string is left in the Russian locale
+- All **238 strings** translated — no English string is left in the Russian locale
 - Format placeholders (`%d`, `%s`, `%.1f`) match the English version exactly, so switching the language cannot crash the app
 - The choice is stored in `SharedPreferences` and restored after a restart
 - Health data is unaffected: the exported JSON uses English keys regardless of the UI language
@@ -454,6 +455,7 @@ Create a PR on GitHub with your translation files. After merging:
 | `RECEIVE_BOOT_COMPLETED` | Reschedule after reboot |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Optional Doze exemption, offered in the Schedule tab |
 | `health.READ_*` | Health Connect data types (20 types) |
+| `health.READ_HEALTH_DATA_HISTORY` | Optional access to other apps’ records from more than 30 days before the first permission grant |
 | `health.READ_HEALTH_DATA_IN_BACKGROUND` | Reading Health Connect from the scheduled workers on Android 14+ |
 | `FOREGROUND_SERVICE_DATA_SYNC` | Best-effort foreground service while a worker reads |
 | `POST_NOTIFICATIONS` | Delivery-failure notification (requested when automatic delivery is enabled, Android 13+) |

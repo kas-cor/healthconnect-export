@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,6 +64,16 @@ class MainActivity : ComponentActivity() {
                 )
 
             val uiState by viewModel.uiState.collectAsState()
+            DisposableEffect(viewModel) {
+                val observer =
+                    object : DefaultLifecycleObserver {
+                        override fun onResume(owner: LifecycleOwner) {
+                            viewModel.refreshHistoryAccess()
+                        }
+                    }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
             val useDarkTheme = uiState.isDarkTheme ?: isSystemInDarkTheme()
 
             // Перезапуск Activity при смене локали
