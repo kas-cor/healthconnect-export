@@ -217,73 +217,20 @@ git tag "${TAG:?Укажите новую версию в TAG в формате 
 
 ## Настройка Google Drive 🔐
 
-Для входа в Google (Credential Manager) и доступа к Drive нужно **два** OAuth Client ID в одном Google Cloud Project:
+Для сохранения файлов на устройстве и отправки на вебхук Google Drive не нужен.
 
-| Тип | Client ID | Назначение |
-|---|---|---|
-| **Android** (OAuth) | `730530422387-oaffqtrvfd1rqr6jn1uq8791mgbbpmlj` | Проверка SHA-1 и имени пакета (Google Play Services) |
-| **Web application** (OAuth) | `730530422387-dveo97h089iesh4etmj74q9dn8j221f1` | `setServerClientId()` в `BuildConfig.GOOGLE_CLIENT_ID` |
+Откройте **Связи → Войти в Google** и выберите аккаунт. При первой синхронизации разрешите доступ к файлам, созданным приложением. Если синхронизация работает, настраивать Google Cloud не нужно.
 
-### SHA-1 отпечатки
+### Свой проект Google Cloud (необязательно)
 
-| Тип сборки | SHA-1 отпечаток |
-|---|---|
-| **Release** | `2A:BF:A4:CA:62:59:78:A2:5D:78:FD:74:2D:CB:CA:07:D2:37:42:72` |
-| **Debug** | `8B:BB:D1:45:E2:61:5B:02:57:E1:3F:26:29:1A:AF:F0:2C:40:77:73` |
+Если вашему аккаунту недоступен встроенный проект или вы хотите использовать свой, переключите проект без пересборки APK.
 
-### Экран согласия OAuth (OAuth consent screen)
+1. Откройте **Связи → Проект Google Cloud**. Скопируйте имя пакета и SHA-1 подписи установленного APK.
+2. В [консоли Google Cloud](https://console.cloud.google.com/) включите Google Drive API. Настройте экран согласия OAuth с разрешением `drive.file`. Если проект в режиме Testing, добавьте свой аккаунт в **Test users**.
+3. В том же проекте создайте OAuth-клиент типа **Android** с именем пакета и SHA-1 из первого шага, затем клиент типа **Web application**.
+4. В приложении нажмите **Свой проект**, вставьте **ID веб-клиента** (не Android ID и не секрет клиента) и нажмите **Сохранить**. Войдите заново и запустите синхронизацию.
 
-1. Откройте [OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent)
-2. Тип: **External** → **Testing** (не требуется верификация)
-3. Добавьте **Test users** — свой email
-4. На шаге **Scopes** добавьте `https://www.googleapis.com/auth/drive.file`
-
-### Требуемые API
-
-- [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) — `ВКЛЮЧЁН`
-- [Identity Toolkit API](https://console.cloud.google.com/apis/library/identitytoolkit.googleapis.com) — `ВКЛЮЧЁН`
-
-### Проверка подписи
-
-```bash
-apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
-# SHA-1: 2abfa4ca625978a25d78fd742dcbca07d2374272
-```
-
-### Почему релизный APK не может войти в Google
-
-APK на странице релизов подписан собственным релизным ключом проекта, и его SHA-1 зарегистрирован в том Cloud-проекте — но приложение запрашивает `https://www.googleapis.com/auth/drive.file`, а Google относит этот scope к **restricted**. Раздавать restricted-scope произвольным пользователям можно только после OAuth-верификации, а для Drive она включает **ежегодную оценку безопасности (CASA) в авторизованной лаборатории за счёт разработчика**, плюс опубликованную политику приватности и подтверждённый домен. Без этого экран согласия остаётся в режиме **Testing**, куда допускаются только аккаунты из списка *test users* (до 100) — все остальные получают ошибку `[28444] Developer console is not set up correctly` из [issue #89](https://github.com/kas-cor/healthconnect-export/issues/89), какой бы SHA-1 ни был зарегистрирован. Проект — личный и открытый по исходникам, поэтому релиз выходит без входа в Google Drive.
-
-### Свой проект Google Cloud (без пересборки)
-
-Client ID — единственное значение проекта, которое нужно самому приложению, поэтому релизный APK можно направить в свой проект прямо из интерфейса:
-
-1. Вкладка **«Интеграции»** → **«Проект Google Cloud»** → *«Свой проект»*. Скопируйте показанные там **имя пакета** и **SHA-1 подписи** — они читаются из установленного APK, то есть ровно те, что будет проверять Google.
-2. В своём [Cloud-проекте](https://console.cloud.google.com/projectcreate) включите **Google Drive API** и **Identity Toolkit API**, а экран согласия OAuth переведите в режим **External** / **Testing**, добавив свой аккаунт в **Test users** и scope `https://www.googleapis.com/auth/drive.file`.
-3. Создайте **два** OAuth-клиента (Credentials → Create credentials → OAuth client ID):
-   - **Android** — с именем пакета и SHA-1 из шага 1;
-   - **Web application** — без redirect URIs; скопируйте его client ID.
-4. Вставьте этот client ID в поле и нажмите **«Сохранить»**. Аккаунт встроенного проекта будет отключён (его токены принадлежат другому проекту), и следующая кнопка **«Войти в Google»** пойдёт уже в ваш проект.
-5. **«Сбросить»** в любой момент возвращает встроенный проект.
-
-Наружу не уходит ничего, кроме запросов к Google. В режиме Testing вход доступен только тестовым пользователям, а выданный доступ живёт ~7 дней, поэтому согласие для Drive может запрашиваться раз в неделю — это цена отказа от верификации Google.
-
-### Сборка со своими данными Google
-
-Пересборка «зашивает» client ID внутрь — удобно для собственного форка:
-
-1. **Что нужно** — JDK 21 + Android SDK (или Android Studio); `git clone https://github.com/kas-cor/healthconnect-export`
-2. **Cloud-проект** — [создайте свой](https://console.cloud.google.com/projectcreate), включите **Google Drive API** и **Identity Toolkit API**
-3. **Экран согласия OAuth** — **External** / **Testing**, свой аккаунт в **Test users**, scope `.../auth/drive.file`
-4. **Два OAuth-клиента** — **Android** для `com.healthconnect.export` (оставьте `applicationId` как есть либо зарегистрируйте свой пакет и поменяйте его) с SHA-1 вашего ключа подписи, и **Web application**
-5. **Направьте приложение в свой проект** — `defaultConfig` в `app/build.gradle.kts`:
-   ```kotlin
-   buildConfigField("String", "GOOGLE_CLIENT_ID", "\"<YOUR_WEB_CLIENT_ID>.apps.googleusercontent.com\"")
-   ```
-6. **Подпишите своим ключом** — либо debug-сборка (`./gradlew assembleDebug`, зарегистрируйте **debug**-SHA-1 из `./gradlew signingReport`), либо `keytool -genkeypair -v -keystore healthconnect-release.jks -alias healthconnect -keyalg RSA -keysize 2048 -validity 10000` и затем `KEYSTORE_PASSWORD=… ./gradlew assembleRelease` — `signingConfigs.release` уже ждёт `healthconnect-release.jks` в корне репозитория и читает `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` из переменных окружения
-7. **Зарегистрируйте отпечаток** — `./gradlew signingReport` (или `keytool -list -v -keystore healthconnect-release.jks -alias healthconnect`) → вставьте SHA-1 в **Android**-клиент; подождите пару минут
-8. **Запуск** — установите, выдайте разрешения Health Connect, вкладка «Интеграции» → **«Войти в Google»**
-9. **Если не работает** — `[28444]` / «not registered» значит, что SHA-1 или пакет установленного APK не совпадает с Android-клиентом (проверьте `apksigner verify --print-certs <apk>`); `access_denied` / «app not verified» — аккаунта нет в **Test users**; ошибки Drive при синхронизации — в проекте не включён Drive API
+Кнопка **Сбросить** возвращает встроенный проект. При смене проекта приложение выходит из аккаунта.
 
 ## Webhook 📡
 
