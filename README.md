@@ -5,7 +5,7 @@
 [![Branches](https://raw.githubusercontent.com/kas-cor/healthconnect-export/main/badges/branches.svg)](https://github.com/kas-cor/healthconnect-export/actions/workflows/build-apk.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-purple)](https://kotlinlang.org)
-[![Version](https://img.shields.io/badge/version-1.14-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.15-blue)](CHANGELOG.md)
 [![Release](https://img.shields.io/github/v/release/kas-cor/healthconnect-export)](https://github.com/kas-cor/healthconnect-export/releases)
 [![Russian](https://img.shields.io/badge/README-Russian-blue)](README.ru.md)
 
@@ -26,7 +26,7 @@ Android app for exporting Google Health Connect data to JSON format with optiona
 - **20 data types** — steps, heart rate, sleep, calories, exercise, nutrition, speed, and more
 - **Detailed readings** — blood pressure, blood glucose, oxygen saturation, weight, body fat and heart rate carry the individual measurements next to the daily aggregate (`readings` / `samples`, JSON only, capped at 2000 per type per day)
 - **Date range selection** — last 7/30 days or custom range with date picker
-- **Health Connect history (after v1.14)** — on supported devices, ranges starting more than 30 days ago trigger an optional history request once per session. If declined, other apps’ records remain available from 30 days before the first grant. Selected data types still require permission.
+- **Health Connect history (since v1.15)** — on supported devices, ranges starting more than 30 days ago trigger an optional history request once per session. If declined, other apps’ records remain available from 30 days before the first grant. Selected data types still require permission.
 - **Data source selection** — pick preferred health data source (Google Fit, Samsung Health, etc.)
 - **Export cancellation** — cancel in-progress export with one tap
 - **Dashboard summary** — post-export stats card with steps, HR, calories, distance, sleep
@@ -485,6 +485,7 @@ See [CHANGELOG.md](CHANGELOG.md) for full release history.
 
 | Version | Date | Highlights |
 |---|---|---|
+| [v1.15](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.15) | 2026-12-14 | Optional access to older Health Connect records. Grant history access and re-export the dates you need. |
 | [v1.14](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14) | 2026-12-14 | Corrected sleep, glucose and temperature labels. Re-export affected dates to update old files. Large JSON files now render lazily in History. |
 | [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) | 2026-11-19 | Your own Google Cloud project set inside the app (no rebuild), package + signing SHA-1 shown in the UI, 457 tests |
 | [v1.12](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.12) | 2026-11-18 | Detailed readings per day (blood pressure, glucose, SpO₂, weight, body fat, heart rate) next to the aggregates, exercise type names now follow Health Connect's own ids, 436 tests |

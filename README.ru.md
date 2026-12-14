@@ -5,7 +5,7 @@
 [![Branches](https://raw.githubusercontent.com/kas-cor/healthconnect-export/main/badges/branches.svg)](https://github.com/kas-cor/healthconnect-export/actions/workflows/build-apk.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-purple)](https://kotlinlang.org)
-[![Версия](https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.14-blue)](CHANGELOG.md)
+[![Версия](https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.15-blue)](CHANGELOG.md)
 [![Release](https://img.shields.io/github/v/release/kas-cor/healthconnect-export)](https://github.com/kas-cor/healthconnect-export/releases)
 [![Английский](https://img.shields.io/badge/README-English-blue)](README.md)
 
@@ -26,7 +26,7 @@ Android-приложение для экспорта данных Google Health 
 - **20 типов данных** — шаги, пульс, сон, калории, тренировки, питание, скорость и другие
 - **Детальные измерения** — давление, глюкоза, сатурация, вес, процент жира и пульс содержат отдельные замеры рядом с суточным агрегатом (`readings` / `samples`, только JSON, не более 2000 на тип в сутки)
 - **Выбор периода** — последние 7/30 дней или произвольный диапазон с календарём
-- **История Health Connect (после v1.14)** — если период начинается более 30 дней назад и устройство поддерживает доступ к истории, приложение предложит его один раз за сеанс. При отказе доступны записи других приложений начиная за 30 дней до первого предоставления доступа. Разрешения на выбранные типы данных обязательны.
+- **История Health Connect (с v1.15)** — если период начинается более 30 дней назад и устройство поддерживает доступ к истории, приложение предложит его один раз за сеанс. При отказе доступны записи других приложений начиная за 30 дней до первого предоставления доступа. Разрешения на выбранные типы данных обязательны.
 - **Выбор источника данных** — предпочитаемый источник (Google Fit, Samsung Health и т.д.)
 - **Отмена экспорта** — отмена текущего экспорта одним нажатием
 - **Сводка на дашборде** — карточка со статистикой после экспорта: шаги, пульс, калории, дистанция, сон
@@ -485,6 +485,7 @@ cp README.md README.fr.md
 
 | Версия | Дата | Что нового |
 |---|---|---|
+| [v1.15](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.15) | 2026-12-14 | Доступ к старым записям Health Connect по желанию. После выдачи разрешения повторите экспорт нужных дат. |
 | [v1.14](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14) | 2026-12-14 | Исправлены подписи сна, глюкозы и температуры. Для обновления старых файлов повторите экспорт нужных дат. В истории большие JSON отрисовываются по мере прокрутки. |
 | [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) | 2026-11-19 | Свой проект Google Cloud задаётся прямо в приложении (без пересборки), в UI показаны пакет и SHA-1 подписи, 457 тестов |
 | [v1.12](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.12) | 2026-11-18 | Детальные измерения за день (давление, глюкоза, сатурация, вес, жир, пульс) рядом с агрегатами, названия тренировок теперь по официальным id Health Connect, 436 тестов |

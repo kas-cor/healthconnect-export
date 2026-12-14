@@ -1,6 +1,8 @@
 # HealthConnect Export — Project Documentation
 
-> Reviewed 2026-12-14 for [v1.14](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14). The tag points to `bf10122`; CI bumped `main` to `versionName = "1.14"`, `versionCode = 18` in `c715f7b`.
+> Reviewed 2026-12-14 for [v1.15](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.15). The tag points to `69a65f1`; CI bumped `main` to `versionName = "1.15"`, `versionCode = 19` in `5dbf2cc`.
+
+> [v1.14](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14). The tag points to `bf10122`; CI bumped `main` to `versionName = "1.14"`, `versionCode = 18` in `c715f7b`.
 
 ## Release and branch status (2026-12-14)
 
@@ -14,7 +16,7 @@
 - The updated Compose dependencies require `compileSdk` 37.1 and an explicit Material3 `ExposedDropdownMenu` import. `minSdk` and `targetSdk` stay unchanged.
 - [#110](https://github.com/kas-cor/healthconnect-export/pull/110) (`8715dd7`): `JsonViewerDialog` reads on IO, formats and splits on Default, then highlights visible `LazyColumn` rows. The 1,024-character row limit applies only to display; copying uses the full formatted text.
 
-**Unreleased:** [#95](https://github.com/kas-cor/healthconnect-export/pull/95) adds optional history access. It is separate from background read permission and is not in v1.14.
+**Shipped in v1.15 (`HealthConnectExport-1.15.apk`):** [#95](https://github.com/kas-cor/healthconnect-export/pull/95) adds optional history access. It is separate from background read permission and is not in v1.14.
 
 ## Overview
 
