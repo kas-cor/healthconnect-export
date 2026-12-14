@@ -1,5 +1,20 @@
 # HealthConnect Export — Project Documentation
 
+> Reviewed 2026-12-14 against `main` at `04b80fa`. Previous edit: 2026-11-19 08:34 MSK (`11e6767`). The 15 intervening commits changed release metadata, badges, documentation, validation and dependencies, not `app/src`.
+
+## Release and branch status (2026-12-14)
+
+- [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) shipped on 2026-11-19 as `HealthConnectExport-1.13.apk` with support for a user-supplied Google Cloud project. The tag points to `2a625c2`; CI recorded `versionName = "1.13"` and `versionCode = 17` on `main` in `f1b9aca`.
+- `554482b` translated the remaining build and Google setup sections in `README.md` and added an English-only README check. Keep the English and Russian guides in sync.
+- Dependency updates #96–#107 are reflected in the stack below, not in the v1.13 APK. Check the Gradle files rather than README badges. Keep Kotlin Android, Compose and serialization plugin versions aligned, and use the same Compose BOM for the app and Android tests.
+
+### Open pull requests — not in `main` or v1.13
+
+- [#95](https://github.com/kas-cor/healthconnect-export/pull/95): request `READ_HEALTH_DATA_HISTORY` for older ranges and hide the 30-day warning once granted. History access is distinct from background read permission.
+- [#109](https://github.com/kas-cor/healthconnect-export/pull/109) and [#110](https://github.com/kas-cor/healthconnect-export/pull/110) share build fix `24e0e0b`: the updated Compose dependencies require `compileSdk` 37.1 instead of 37.0 and an explicit Material3 `ExposedDropdownMenu` import. `minSdk` and `targetSdk` stay unchanged.
+- #109 (`045a5dd`, issue #108): use AndroidX constants for sleep stages, glucose specimen sources, meal types and temperature sites. `mealType` is not `relationToMeal`. Deep sleep is 5 and REM is 6. Re-export affected dates to correct old labels. `HumanReadableMapperTest` updates existing cases; 457 tests on this branch.
+- #110 (`b94dc6d`): `JsonViewerDialog` reads on IO, formats and splits on Default, then highlights visible `LazyColumn` rows. The 1,024-character row limit applies only to display; copying uses the full formatted text. `JsonViewerDialogTest` covers scrolling through 2,000 heart-rate samples and long CSV rows; 459 tests on this branch.
+
 ## Overview
 
 **HealthConnect Export** — Android-приложение для экспорта данных Google Health Connect в JSON-формат с опциональной синхронизацией на Google Drive и отправкой на webhook. Полная локализация: английский и русский языки. UI организован в виде вкладок (Export / History / Integrations / Schedule / Settings); встроена проверка обновлений через GitHub Releases.
@@ -14,15 +29,15 @@ User selects health data types and a date range, then exports to JSON files (one
 
 | Component | Technology |
 |---|---|
-| Language | Kotlin 2.4.21 |
-| UI | Jetpack Compose + Material3 (BOM 2026.09.00) |
-| Build | Gradle KTS + AGP 9.5.1 / Gradle 9.9.1 |
+| Language | Kotlin 2.5.0 (Android, Compose and serialization plugins) |
+| UI | Jetpack Compose + Material3 (BOM 2026.12.00) |
+| Build | Gradle KTS + AGP 9.5.3 / Gradle 9.9.3 |
 | Health API | `androidx.health.connect:connect-client:1.1.0` |
-| Google Drive | `google-api-services-drive:v3-rev20240123-2.0.0`, `google-api-client-android:2.9.2`, `google-http-client-gson:2.2.0` |
+| Google Drive | `google-api-services-drive:v3-rev20240123-2.0.0`, `google-api-client-android:2.9.3`, `google-http-client-gson:2.2.0` |
 | Auth | `play-services-auth:22.0.0` (AuthorizationClient for the Drive scope) + `androidx.credentials:credentials(-play-services-auth):1.6.0` + `googleid:1.2.1` (Credential Manager sign-in) |
 | Background | WorkManager (`work-runtime-ktx:2.12.0`) |
 | Serialization | `kotlinx-serialization-json:1.13.0` |
-| Testing | JUnit 4.13.2 + Mockito 5.24.0 + mockito-kotlin 6.4.0 + Robolectric 4.18 |
+| Testing | JUnit 4.13.2 + Mockito 5.25.0 + mockito-kotlin 6.4.0 + Robolectric 4.18.1 |
 | Linting | ktlint 14.2.0 |
 | Coverage | JaCoCo 0.8.12 (XML + HTML + CSV) |
 | CI | GitHub Actions |
@@ -243,7 +258,7 @@ Every2HoursWebhookWorker (every 2h)
 
 ## Unit tests
 
-**Test files (457 tests total):**
+**28 test files (457 tests on `main`):**
 
 | File | Tests | Scope |
 |---|---|---|
@@ -321,6 +336,8 @@ If coverage drops below any threshold, `jacocoTestCoverageVerification` fails wi
 
 On push to `main`, `cicirello/jacoco-badge-generator` reads `jacocoTestReport.csv` and commits updated coverage/branches badges to `badges/`. The badges are displayed in `README.md`.
 
+At `04b80fa`, `badges/coverage.svg` shows 34.3% and `badges/branches.svg` shows 17.4% (branch badge updated in `2a625c2`). These are recorded results, not gate thresholds.
+
 ---
 
 ## CI/CD (GitHub Actions)
@@ -338,14 +355,15 @@ Workflow: `.github/workflows/build-apk.yml`
 
 ```
 Push
- ├─ lint       — lintRelease + ktlintCheck (continue-on-error)
+ ├─ lint       — lintRelease + ktlintCheck
+ ├─ locale     — python3 scripts/locale-validator.py
  ├─ test       — testDebugUnitTest → upload test-results artifact
  ├─ coverage   — jacocoTestReport + jacocoTestCoverageVerification
  │                → on push to main: generate + commit coverage badge
  │                → upload coverage-html (7d) + coverage-xml (30d)
  └─ build-debug — assembleDebug → upload debug APK (7d)
 
-Tag push (after lint + test + build-debug):
+Tag push (after lint + test + coverage + locale + build-debug):
  └─ build-release
      ├─ bump versionName from tag, increment versionCode
      ├─ commit + push version bump to main
@@ -365,7 +383,7 @@ Tag push (after build-release):
 1. **Checkout** + JDK 21 + Android SDK
 2. **Cache** Gradle (~/.gradle/caches, ~/.gradle/wrapper)
 3. **Lint** (`lintRelease`)
-4. **Ktlint** (`ktlintCheck`) — non-blocking (`continue-on-error: true`)
+4. **Ktlint** (`ktlintCheck`) — blocking in the lint job. The separate `locale` job checks resources and READMEs.
 5. **Unit tests** (`testDebugUnitTest`) → upload `test-results` (7 days)
 6. **JaCoCo coverage** (`jacocoTestReport`) + **verification** (`jacocoTestCoverageVerification`) in one Gradle invocation
 7. **Generate coverage badge** (push to main only) — `cicirello/jacoco-badge-generator`
@@ -404,9 +422,7 @@ Tag push (after build-release):
 ### Release process
 
 ```bash
-git tag v1.11
-
-git push origin v1.9
+git tag "${TAG:?Set TAG to the approved new vX.Y version}" && git push origin "refs/tags/$TAG"
 # CI: bump version → build → create GitHub Release
 ```
 
@@ -444,6 +460,9 @@ After every release, update **all** `*.md` files so docs stay in sync with the r
 
 # Pull exported JSON files from device
 ./build.sh --pull
+
+# Other build.sh options: --release, --install [apk], --logs, --help.
+# --test <url> [token] sends a demo POST to the specified webhook.
 
 # Direct gradle commands
 ./gradlew assembleDebug
@@ -519,7 +538,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```kotlin
 // GoogleAuthProvider.kt — аутентификация (Credential Manager)
 GetGoogleIdOption.Builder()
-    .setServerClientId(BuildConfig.GOOGLE_CLIENT_ID)
+    .setServerClientId(clientId())
     .setFilterByAuthorizedAccounts(true)   // сначала аккаунты, уже использованные с приложением
     .setAutoSelectEnabled(true)
     .build()
@@ -531,7 +550,8 @@ AuthorizationRequest.builder()
 ```
 
 **Важно:**
-- `setServerClientId()` использует **Web Client ID** из `BuildConfig.GOOGLE_CLIENT_ID` — это server client для ID-токена
+- В **Интеграции → Проект Google Cloud** укажите **Web Client ID** из того же проекта, что и Android-клиент. Для режима Testing добавьте свой аккаунт в Test users и разрешите `https://www.googleapis.com/auth/drive.file`.
+- `clientId()` читает сохранённый Web Client ID через `GoogleClientIdStore`; `BuildConfig.GOOGLE_CLIENT_ID` — только значение по умолчанию. При смене проекта нужно войти заново.
 - Android Client ID с SHA-1 остаётся в Google Cloud Console для верификации приложения
 - Scope `DRIVE_FILE` даёт доступ к файлам, созданным этим приложением
 - Диалог согласия (`ConsentRequired`) показывает Activity через `IntentSender` (`MainActivity`), а фоновая синхронизация без Activity использует уже выданный токен
@@ -584,5 +604,5 @@ Works with both manual and scheduled exports.
 - **Languages**: English (default), Russian
 - **Locale switching**: Via Settings tab → Language → System / English / Russian
 - **Locale persistence**: Saved to SharedPreferences, Activity recreates on change
-- **Coverage**: 211 string resources in each locale, all format placeholders match
-- **Validation**: `scripts/locale-validator.py` checks for missing translations
+- **Coverage**: 236 string resources in each locale.
+- **Validation**: `python3 scripts/locale-validator.py` checks locales and README section parity. `check_english_readme()` rejects Russian letters in `README.md` outside triple-backtick code fences, including inline code, headings and tables.
