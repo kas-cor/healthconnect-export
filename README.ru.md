@@ -4,8 +4,8 @@
 [![Coverage](https://raw.githubusercontent.com/kas-cor/healthconnect-export/main/badges/coverage.svg)](https://github.com/kas-cor/healthconnect-export/actions/workflows/build-apk.yml)
 [![Branches](https://raw.githubusercontent.com/kas-cor/healthconnect-export/main/badges/branches.svg)](https://github.com/kas-cor/healthconnect-export/actions/workflows/build-apk.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.4.21-purple)](https://kotlinlang.org)
-[![Версия](https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.13-blue)](CHANGELOG.md)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-purple)](https://kotlinlang.org)
+[![Версия](https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.14-blue)](CHANGELOG.md)
 [![Release](https://img.shields.io/github/v/release/kas-cor/healthconnect-export)](https://github.com/kas-cor/healthconnect-export/releases)
 [![Английский](https://img.shields.io/badge/README-English-blue)](README.md)
 
@@ -109,7 +109,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Тестирование 🧪
 
 ```bash
-# Запустить все модульные тесты (457)
+# Запустить все модульные тесты (459)
 ./gradlew testDebugUnitTest
 
 # Отчёт покрытия + проверка порогов
@@ -117,7 +117,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 # Открыть: app/build/reports/jacoco/jacocoTestReport/html/index.html
 ```
 
-**Наборы тестов (всего 457):**
+**Наборы тестов (всего 459):**
 
 | Файл | Тестов | Что проверяет |
 |---|---|---|
@@ -129,6 +129,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | `AppSignatureTest` | 5 | SHA-1 подписи в UI: форматирование, отсутствие пакета, отсутствие подписанта |
 | `LocalExportRepositoryTest` | 31 | Файловые операции: сохранение (JSON/CSV), список, очистка, удаление обоих форматов, формат имени |
 | `HighlightJsonSyntaxTest` | 31 | Подсветка синтаксиса JSON: строки, числа, boolean, null, вложенные объекты, массивы, экранированные кавычки |
+| `JsonViewerDialogTest` | 2 | Отрисовка по мере прокрутки 2 000 замеров пульса и сохранение длинных строк CSV при копировании |
 | `DailyExportWorkerTest` | 32 | doWork() (успех/нет данных/обработка разрешений/4xx без retry/исключения) + schedule() (daily/weekly/manual/cancel, час расписания) |
 | `HumanReadableMapperTest` | 26 | 8 mapper-функций: bodyPosition, specimenSource, sleepStage, exerciseType (все официальные id) и др. |
 | `GoogleDriveRepositoryTest` | 26 | Синхронизация Drive: загрузка, список, скачивание, удаление, работа с токеном, спецсимволы |
@@ -208,8 +209,7 @@ Push → Lint + Ktlint → Модульные тесты
 ### Релиз
 
 ```bash
-git tag v1.13
-git push origin v1.13
+git tag "${TAG:?Укажите новую версию в TAG в формате vX.Y}" && git push origin "refs/tags/$TAG"
 # CI: увеличить версию → собрать → создать GitHub Release
 ```
 
@@ -515,18 +515,18 @@ cp README.md README.fr.md
 
 | Компонент | Версия |
 |---|---|
-| Язык | Kotlin 2.4.21 |
-| UI | Jetpack Compose + Material3 (BOM 2026.09.00) |
-| Сборка | AGP 9.5.1 / Gradle 9.9.1 |
+| Язык | Kotlin 2.5.0 |
+| UI | Jetpack Compose + Material3 (BOM 2026.12.00) |
+| Сборка | AGP 9.5.3 / Gradle 9.9.3 |
 | Health Connect | `connect-client:1.1.0` |
-| Google Drive | `google-api-services-drive:v3-rev20240123-2.0.0`, `google-api-client-android:2.9.2`, `google-http-client-gson:2.2.0` |
+| Google Drive | `google-api-services-drive:v3-rev20240123-2.0.0`, `google-api-client-android:2.9.3`, `google-http-client-gson:2.2.0` |
 | Авторизация | `play-services-auth:22.0.0`, `androidx.credentials:1.6.0`, `googleid:1.2.1` |
 | Фон | WorkManager `work-runtime-ktx:2.12.0` |
 | Сериализация | `kotlinx-serialization-json:1.13.0` |
-| minSdk / targetSdk / compileSdk | 28 / 37 / 37 |
+| minSdk / targetSdk / compileSdk | 28 / 37 / 37.1 |
 | JVM | 21 |
 | Линтинг | ktlint 14.2.0 |
-| Тестирование | JUnit 4.13.2, Mockito 5.24.0, mockito-kotlin 6.4.0, Robolectric 4.18 |
+| Тестирование | JUnit 4.13.2, Mockito 5.25.0, mockito-kotlin 6.4.0, Robolectric 4.18.1 |
 | Покрытие | JaCoCo 0.8.12 |
 | CI | GitHub Actions |
 
@@ -536,7 +536,8 @@ cp README.md README.fr.md
 
 | Версия | Дата | Что нового |
 |---|---|---|
-| [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) | 2026-11-18 | Свой проект Google Cloud задаётся прямо в приложении (без пересборки), в UI показаны пакет и SHA-1 подписи, 457 тестов |
+| [v1.14](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14) | 2026-12-14 | Исправлены подписи сна, глюкозы и температуры. Для обновления старых файлов повторите экспорт нужных дат. В истории большие JSON отрисовываются по мере прокрутки. |
+| [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) | 2026-11-19 | Свой проект Google Cloud задаётся прямо в приложении (без пересборки), в UI показаны пакет и SHA-1 подписи, 457 тестов |
 | [v1.12](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.12) | 2026-11-18 | Детальные измерения за день (давление, глюкоза, сатурация, вес, жир, пульс) рядом с агрегатами, названия тренировок теперь по официальным id Health Connect, 436 тестов |
 | [v1.11](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.11) | 2026-11-18 | Выгрузка по расписанию действительно починена: разрешение Health Connect на фоновое чтение, уведомление об ошибках, без повторов на 4xx, пустые дни больше не сдвигают точку догона, 426 тестов |
 | [v1.10](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.10) | 2026-09-27 | Вход в Google через Credential Manager, ленивый запрос Drive-скоупа, догон недоставленных дней при открытии приложения, 397 тестов |

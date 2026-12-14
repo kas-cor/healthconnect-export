@@ -4,8 +4,8 @@
 [![Coverage](https://raw.githubusercontent.com/kas-cor/healthconnect-export/main/badges/coverage.svg)](https://github.com/kas-cor/healthconnect-export/actions/workflows/build-apk.yml)
 [![Branches](https://raw.githubusercontent.com/kas-cor/healthconnect-export/main/badges/branches.svg)](https://github.com/kas-cor/healthconnect-export/actions/workflows/build-apk.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.4.21-purple)](https://kotlinlang.org)
-[![Version](https://img.shields.io/badge/version-1.13-blue)](CHANGELOG.md)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-purple)](https://kotlinlang.org)
+[![Version](https://img.shields.io/badge/version-1.14-blue)](CHANGELOG.md)
 [![Release](https://img.shields.io/github/v/release/kas-cor/healthconnect-export)](https://github.com/kas-cor/healthconnect-export/releases)
 [![Russian](https://img.shields.io/badge/README-Russian-blue)](README.ru.md)
 
@@ -109,7 +109,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Testing 🧪
 
 ```bash
-# Run all unit tests (457 tests)
+# Run all unit tests (459 tests)
 ./gradlew testDebugUnitTest
 
 # Coverage report + gate check
@@ -117,7 +117,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 # Open: app/build/reports/jacoco/jacocoTestReport/html/index.html
 ```
 
-**Test suites (457 total):**
+**Test suites (459 total):**
 
 | File | Tests | Scope |
 |---|---|---|
@@ -129,6 +129,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | `AppSignatureTest` | 5 | Signing SHA-1 shown in the UI: formatting, missing package, missing signer |
 | `LocalExportRepositoryTest` | 31 | File operations: save (JSON/CSV), list, cleanup, delete both formats, filename format |
 | `HighlightJsonSyntaxTest` | 31 | JSON syntax highlighting: strings, numbers, booleans, null, nested objects, arrays, escaped quotes |
+| `JsonViewerDialogTest` | 2 | Lazy rendering of 2,000 heart-rate samples and full copy text for long CSV rows |
 | `DailyExportWorkerTest` | 32 | doWork() (success/no data/permission handling/4xx not retried/exceptions) + schedule() (daily/weekly/manual/cancel, schedule hour) |
 | `HumanReadableMapperTest` | 26 | 8 mapper functions: bodyPosition, specimenSource, sleepStage, exerciseType (every official id), etc. |
 | `GoogleDriveRepositoryTest` | 26 | Drive sync: upload, list, download, delete, token handling, special characters |
@@ -208,8 +209,7 @@ On push to `main`, a coverage badge is auto-committed to `badges/`.
 ### Release
 
 ```bash
-git tag v1.13
-git push origin v1.13
+git tag "${TAG:?Set TAG to a new version such as vX.Y}" && git push origin "refs/tags/$TAG"
 # CI: bump version → build → create GitHub Release
 ```
 
@@ -516,18 +516,18 @@ Create a PR on GitHub with your translation files. After merging:
 
 | Component | Version |
 |---|---|
-| Language | Kotlin 2.4.21 |
-| UI | Jetpack Compose + Material3 (BOM 2026.09.00) |
-| Build | AGP 9.5.1 / Gradle 9.9.1 |
+| Language | Kotlin 2.5.0 |
+| UI | Jetpack Compose + Material3 (BOM 2026.12.00) |
+| Build | AGP 9.5.3 / Gradle 9.9.3 |
 | Health Connect | `connect-client:1.1.0` |
-| Google Drive | `google-api-services-drive:v3-rev20240123-2.0.0`, `google-api-client-android:2.9.2`, `google-http-client-gson:2.2.0` |
+| Google Drive | `google-api-services-drive:v3-rev20240123-2.0.0`, `google-api-client-android:2.9.3`, `google-http-client-gson:2.2.0` |
 | Auth | `play-services-auth:22.0.0`, `androidx.credentials:1.6.0`, `googleid:1.2.1` |
 | Background | WorkManager `work-runtime-ktx:2.12.0` |
 | Serialization | `kotlinx-serialization-json:1.13.0` |
-| minSdk / targetSdk / compileSdk | 28 / 37 / 37 |
+| minSdk / targetSdk / compileSdk | 28 / 37 / 37.1 |
 | JVM | 21 |
 | Linting | ktlint 14.2.0 |
-| Testing | JUnit 4.13.2, Mockito 5.24.0, mockito-kotlin 6.4.0, Robolectric 4.18 |
+| Testing | JUnit 4.13.2, Mockito 5.25.0, mockito-kotlin 6.4.0, Robolectric 4.18.1 |
 | Coverage | JaCoCo 0.8.12 |
 | CI | GitHub Actions |
 
@@ -537,7 +537,8 @@ See [CHANGELOG.md](CHANGELOG.md) for full release history.
 
 | Version | Date | Highlights |
 |---|---|---|
-| [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) | 2026-11-18 | Your own Google Cloud project set inside the app (no rebuild), package + signing SHA-1 shown in the UI, 457 tests |
+| [v1.14](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14) | 2026-12-14 | Corrected sleep, glucose and temperature labels. Re-export affected dates to update old files. Large JSON files now render lazily in History. |
+| [v1.13](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13) | 2026-11-19 | Your own Google Cloud project set inside the app (no rebuild), package + signing SHA-1 shown in the UI, 457 tests |
 | [v1.12](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.12) | 2026-11-18 | Detailed readings per day (blood pressure, glucose, SpO₂, weight, body fat, heart rate) next to the aggregates, exercise type names now follow Health Connect's own ids, 436 tests |
 | [v1.11](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.11) | 2026-11-18 | Scheduled delivery fixed for real: Health Connect background-read permission, failure notification, 4xx without retry, empty days no longer swallow the catch-up point, 426 tests |
 | [v1.10](https://github.com/kas-cor/healthconnect-export/releases/tag/v1.10) | 2026-09-27 | Google Sign-In migrated to Credential Manager, Drive scope requested lazily, catch-up of undelivered days on app open, 397 tests |

@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.14] — 2026-12-14
+
+### Fixed
+- Corrected sleep stage labels, glucose specimen sources and meal types, and body temperature measurement sites (#108, #109). Deep sleep no longer appears as “Out of bed”, and REM no longer appears as “Other (6)”. Re-export affected dates to correct existing files.
+- The History viewer now formats JSON off the UI thread and renders only visible rows (#110). Long rows are split for display without truncating the text used for copying.
+
+### Changed
+- Updated Kotlin to 2.5.0, Compose BOM to 2026.12.00, AGP to 9.5.3 and Gradle to 9.9.3. The build uses Android SDK 37.1; minimum and target SDKs are unchanged.
+- Added viewer tests for 2,000 heart-rate samples and long CSV rows (459 tests total).
+
+---
+
+## [1.13] — 2026-11-19
+
 ### Added
 - **Own Google Cloud project, set inside the app (#89):** the OAuth server client ID is no longer a build-time constant. The Integrations tab has a "Google Cloud project" card: it shows the package name and the signing SHA-1 of the installed APK (with copy buttons) and takes a Web application client ID from the user's own project, so the released APK can sign in to Drive without being rebuilt — register an Android OAuth client for that package/SHA-1 pair, enable the Drive API, add yourself as a test user, paste the client ID. Switching the project signs the account of the previous project out, because its tokens are meaningless elsewhere; `Reset` goes back to the bundled project. Malformed values are rejected in place, and the bundled project is never stored as an override
 - **Tests:** `GoogleClientIdStoreTest` (default fallback, normalization, override lifecycle, validation), `AppSignatureTest` (SHA-1 formatting, missing package/signer) and ViewModel coverage for switching, rejecting and resetting the project — 436 → 457 tests
@@ -284,6 +300,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.14]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14
 [1.13]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13
 [1.12]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.12
 [1.11]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.11
