@@ -1,6 +1,6 @@
 # HealthConnect Export — Project Documentation
 
-> Reviewed 2026-12-14 against `main` at `04b80fa`. Previous edit: 2026-11-19 08:34 MSK (`11e6767`). The 15 intervening commits changed release metadata, badges, documentation, validation and dependencies, not `app/src`.
+> Reviewed 2026-12-14 against `main` at `8715dd7`. Previous edit: 2026-11-19 08:34 MSK (`11e6767`).
 
 ## Release and branch status (2026-12-14)
 
@@ -8,12 +8,13 @@
 - `554482b` translated the remaining build and Google setup sections in `README.md` and added an English-only README check. Keep the English and Russian guides in sync.
 - Dependency updates #96–#107 are reflected in the stack below, not in the v1.13 APK. Check the Gradle files rather than README badges. Keep Kotlin Android, Compose and serialization plugin versions aligned, and use the same Compose BOM for the app and Android tests.
 
-### Open pull requests — not in `main` or v1.13
+### Unreleased changes on `main` since v1.13
 
-- [#95](https://github.com/kas-cor/healthconnect-export/pull/95): request `READ_HEALTH_DATA_HISTORY` for older ranges and hide the 30-day warning once granted. History access is distinct from background read permission.
-- [#109](https://github.com/kas-cor/healthconnect-export/pull/109) and [#110](https://github.com/kas-cor/healthconnect-export/pull/110) share build fix `24e0e0b`: the updated Compose dependencies require `compileSdk` 37.1 instead of 37.0 and an explicit Material3 `ExposedDropdownMenu` import. `minSdk` and `targetSdk` stay unchanged.
-- #109 (`045a5dd`, issue #108): use AndroidX constants for sleep stages, glucose specimen sources, meal types and temperature sites. `mealType` is not `relationToMeal`. Deep sleep is 5 and REM is 6. Re-export affected dates to correct old labels. `HumanReadableMapperTest` updates existing cases; 457 tests on this branch.
-- #110 (`b94dc6d`): `JsonViewerDialog` reads on IO, formats and splits on Default, then highlights visible `LazyColumn` rows. The 1,024-character row limit applies only to display; copying uses the full formatted text. `JsonViewerDialogTest` covers scrolling through 2,000 heart-rate samples and long CSV rows; 459 tests on this branch.
+- [#109](https://github.com/kas-cor/healthconnect-export/pull/109) (`189ad54`, fixes #108): use AndroidX constants for sleep stages, glucose specimen sources, meal types and temperature sites. `mealType` is not `relationToMeal`. Deep sleep is 5 and REM is 6. Re-export affected dates to correct old labels.
+- The updated Compose dependencies require `compileSdk` 37.1 and an explicit Material3 `ExposedDropdownMenu` import. `minSdk` and `targetSdk` stay unchanged.
+- [#110](https://github.com/kas-cor/healthconnect-export/pull/110) (`8715dd7`): `JsonViewerDialog` reads on IO, formats and splits on Default, then highlights visible `LazyColumn` rows. The 1,024-character row limit applies only to display; copying uses the full formatted text.
+
+**Pending, not in `main`:** [#95](https://github.com/kas-cor/healthconnect-export/pull/95) proposes requesting `READ_HEALTH_DATA_HISTORY` for older ranges and hiding the 30-day warning once granted. History access is distinct from background read permission.
 
 ## Overview
 
@@ -41,7 +42,7 @@ User selects health data types and a date range, then exports to JSON files (one
 | Linting | ktlint 14.2.0 |
 | Coverage | JaCoCo 0.8.12 (XML + HTML + CSV) |
 | CI | GitHub Actions |
-| minSdk / targetSdk / compileSdk | 28 / 37 / 37 |
+| minSdk / targetSdk / compileSdk | 28 / 37 / 37.1 |
 | JVM | 21 |
 
 ---
@@ -179,6 +180,7 @@ healthconnect-export/
 │           ├── ui/
 │           │   ├── DateRangeCardTest.kt
 │           │   ├── HighlightJsonSyntaxTest.kt
+│           │   ├── JsonViewerDialogTest.kt
 │           │   └── components/
 │           │       └── ExportedFilesCardTest.kt
 │           ├── usecase/
@@ -258,7 +260,7 @@ Every2HoursWebhookWorker (every 2h)
 
 ## Unit tests
 
-**28 test files (457 tests on `main`):**
+**29 test files (459 tests on `main`):**
 
 | File | Tests | Scope |
 |---|---|---|
@@ -270,6 +272,7 @@ Every2HoursWebhookWorker (every 2h)
 | `AppSignatureTest` | 5 | Signing SHA-1 from the package manager: formatting, missing package, missing signer |
 | `LocalExportRepositoryTest` | 31 | File operations: save (JSON/CSV), list, cleanup, delete both formats, filename format |
 | `HighlightJsonSyntaxTest` | 31 | JSON syntax highlighting: strings, numbers, booleans, null, nested objects, arrays, escaped quotes |
+| `JsonViewerDialogTest` | 2 | Lazy scrolling through 2,000 heart-rate samples and preserving long CSV rows for copying |
 | `DailyExportWorkerTest` | 32 | doWork() (success/no data/permission handling/4xx not retried/exceptions) + schedule() (daily/weekly/manual/cancel, schedule hour) |
 | `HumanReadableMapperTest` | 26 | 8 mapper functions: bodyPosition, specimenSource, sleepStage, exerciseType (every official id), etc. |
 | `GoogleDriveRepositoryTest` | 26 | Drive sync: upload, list, download, delete, token handling, special characters |
