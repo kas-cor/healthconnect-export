@@ -5,9 +5,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -28,8 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.healthconnect.export.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 
@@ -66,21 +68,23 @@ fun JsonViewerDialog(
     val context = LocalContext.current
 
     // Read and format JSON in a background coroutine
-    var prettyJson by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var prettyJson by remember(file) { mutableStateOf<String?>(null) }
+    var rows by remember(file) { mutableStateOf<List<String>?>(null) }
+    var error by remember(file) { mutableStateOf<String?>(null) }
 
     val openErrorMsg = stringResource(R.string.json_viewer_open_error)
 
     LaunchedEffect(file) {
         try {
             val content = withContext(Dispatchers.IO) { file.readText() }
-            // Non-JSON files (e.g. CSV exports) are shown as plain text
-            prettyJson =
-                try {
-                    JSONObject(content).toString(2)
-                } catch (e: Exception) {
-                    content
+            val (text, lines) =
+                withContext(Dispatchers.Default) {
+                    prepareViewerText(content)
                 }
+            prettyJson = text
+            rows = lines
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = openErrorMsg
         }
@@ -128,7 +132,7 @@ fun JsonViewerDialog(
                         modifier = Modifier.weight(1f),
                     )
                     // Copy to clipboard button
-                    IconButton(onClick = {
+                    IconButton(enabled = prettyJson != null, onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val clip = ClipData.newPlainText(file.name, prettyJson ?: "")
                         clipboard.setPrimaryClip(clip)
@@ -158,6 +162,7 @@ fun JsonViewerDialog(
                             .fillMaxSize()
                             .padding(8.dp),
                 ) {
+                    val lines = rows
                     when {
                         error != null -> {
                             Text(
@@ -166,23 +171,8 @@ fun JsonViewerDialog(
                                 modifier = Modifier.padding(16.dp),
                             )
                         }
-                        prettyJson != null -> {
-                            val scrollState = rememberScrollState()
-                            val formattedJson = prettyJson!!
-
-                            Text(
-                                text = highlightJsonSyntax(formattedJson),
-                                fontFamily = FontFamily.Monospace,
-                                style =
-                                    MaterialTheme.typography.bodySmall.copy(
-                                        color = viewerTextColor,
-                                    ),
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .verticalScroll(scrollState)
-                                        .padding(12.dp),
-                            )
+                        lines != null -> {
+                            JsonViewerRows(lines)
                         }
                         else -> {
                             CircularProgressIndicator(
@@ -193,6 +183,37 @@ fun JsonViewerDialog(
                     }
                 }
             }
+        }
+    }
+}
+
+internal fun prepareViewerText(content: String): Pair<String, List<String>> {
+    val formatted =
+        try {
+            JSONObject(content).toString(2)
+        } catch (_: JSONException) {
+            content // CSV or malformed JSON
+        }
+    // Bound each layout even for a long CSV row or an unformatted file.
+    val rows = formatted.lines().flatMap { line ->
+        if (line.length <= 1024) listOf(line) else line.chunked(1024)
+    }
+    return formatted to rows
+}
+
+@Composable
+internal fun JsonViewerRows(lines: List<String>) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+    ) {
+        items(lines) { line ->
+            Text(
+                text = remember(line) { highlightJsonSyntax(line) },
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+                color = JsonViewerColors.text,
+            )
         }
     }
 }
