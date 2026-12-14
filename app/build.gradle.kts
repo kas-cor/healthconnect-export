@@ -8,7 +8,9 @@ plugins {
 
 android {
     namespace = "com.healthconnect.export"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.healthconnect.export"
