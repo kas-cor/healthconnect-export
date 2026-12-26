@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.15] — 2026-12-14
+
 ### Added
 - Optional Health Connect history access for older exports (#95, thanks @veelck). On supported devices the app offers access once per session when the range starts more than 30 days ago. Declining still allows export within the default window if the selected types are authorized.
 - The warning explains the 30 days before the first grant and updates after returning from settings.
@@ -305,6 +309,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.15]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.15
 [1.14]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.14
 [1.13]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.13
 [1.12]: https://github.com/kas-cor/healthconnect-export/releases/tag/v1.12
