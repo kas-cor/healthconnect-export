@@ -104,7 +104,7 @@ jobs:
       run: ./gradlew jacocoTestReport jacocoTestCoverageVerification 2>&1
     - name: Generate coverage badge
       if: github.ref == 'refs/heads/main'
-      uses: cicirello/jacoco-badge-generator@v2.12.1
+      uses: cicirello/jacoco-badge-generator@v2.13.0
       with:
         jacoco-csv-file: app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv
         badges-directory: badges
